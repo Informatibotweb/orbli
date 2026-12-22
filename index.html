@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:ital,wght=0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
 
   <!-- Accesso unico Nexiquar (stesso sistema del Drive) -->
-  <script src="nexi-auth.js?v=20261218g"></script>
+  <script src="nexi-auth.js?v=20261222a"></script>
 
   <style>
     /* ═══════════════════════════════════════════════
@@ -976,7 +976,7 @@
         </div>
 
         <div class="compose-actions">
-          <span class="compose-hint">Foto e video viaggiano su Cloudinary · testi e link sul tuo mini server</span>
+          <span class="compose-hint">Post, foto e video salvati su Telegram · account Nexiquar</span>
           <button class="btn btn-primary btn-sm" id="btn-publish">Pubblica Post</button>
         </div>
       </div>
@@ -1060,36 +1060,26 @@
 
   <script>
     /* ==========================================================================
-       ORBLI · foto e video su Cloudinary, tutto il resto sul tuo mini server
-
-         foto + video     → Cloudinary (upload unsigned, solo il link finisce qui)
-         post + stati     → https://penguin.tailcff90a.ts.net/api/nexiflow/         (orbli_posts.json, orbli_stati.json)
-         account + foto   → https://penguin.tailcff90a.ts.net/api/nexiquaraccount/  (accounts.json, condiviso con l'hub)
-         chat             → https://penguin.tailcff90a.ts.net/api/nexiquaraccount/  (orbli_chats.json)
-
-       API pubblica del mini server (la stessa usata da index.html / drive):
-         GET  {API}/file/{nome}  → legge un file (json o immagine); 404 se non esiste
-         POST {API}/upload       → salva/sovraescribe un file
-         GET  {API}/files        → elenco dei file del database
-
-       Le password non vengono mai salvate in chiaro: solo hash SHA-256 con sale
-       personale, identico allo schema "nexiquar-account/v1" dell'hub Nexiquar.
+       ORBLI · social Nexiquar, tutto su Telegram
+         account          → indice Telegram Nexiquar (nexi-auth.js)
+         post + stati     → indice Telegram (linkloop_files: orbli_posts.json,
+                            orbli_stati.json), merge per id anti-perdita
+         foto + video     → documenti nel canale Telegram del bot (max 20 MB);
+                            nel post/stato finisce solo il file_id
+         chat             → LinkLoopChat (gia' su Telegram)
+       Il vecchio mini server penguin viene letto SOLO una volta, se
+       raggiungibile, per importare i post/stati storici nell'indice.
        ========================================================================== */
 
     // ── COSTANTI SERVER ──────────────────────────────────────────────────────
-    const SERVER   = 'https://penguin.tailcff90a.ts.net';
-    const FLOW_API = SERVER + '/api/nexiflow';        // post, stati, allegati
-    const ACC_API  = SERVER + '/api/nexiquaraccount'; // account, foto profilo, chat
+    const SERVER   = 'https://penguin.tailcff90a.ts.net'; // solo import storico
+    const FLOW_API = SERVER + '/api/nexiflow';
+    const ACC_API  = SERVER + '/api/nexiquaraccount';
     const ORBLI_URL = 'https://orbli.netlify.app';            // link pubblici profili #@utente
     const CHAT_URL  = 'https://linkloopchat.netlify.app';     // chat LinkLoopChat su Netlify
     const HD       = { 'ngrok-skip-browser-warning': 'true' }; // innocuo su Tailscale
     const UPLOADER = 'orbli';
 
-    // Cloudinary: qui finiscono foto e video dei post e degli stati.
-    // Serve un "upload preset" abilitato per gli upload UNSIGNED
-    // (Cloudinary Console → Settings → Upload → Upload presets → Signing Mode: Unsigned).
-    const CLOUD_NAME  = 'dl5nvyusl';
-    const CLOUD_PRESET = 'nexiflow_uploads';
 
     const FILE_POSTS    = 'orbli_posts.json';
     const FILE_STATI    = 'orbli_stati.json';
@@ -1151,7 +1141,7 @@
     function messaggioErrore(err) {
       const m = err && err.message ? String(err.message) : '';
       if (/Failed to fetch|NetworkError|load failed|non risponde/i.test(m)) {
-        return 'Mini server non raggiungibile: controlla di essere connesso a Tailscale e che il server sia acceso.';
+        return 'Telegram non raggiungibile: controlla la connessione e riprova.';
       }
       return m || "Errore durante l'operazione";
     }
@@ -1265,7 +1255,7 @@
     function hashPassword(password, salt) { return sha256(salt + ':' + password + ':' + salt); }
 
     // ════════════════════════════════════════════════════════════════════════
-    // LIVELLO API (mini server)
+    // LIVELLO API (Telegram)
     // ════════════════════════════════════════════════════════════════════════
     /**
      * Legge un file JSON.
@@ -1273,38 +1263,33 @@
      *  - server offline / errore → lancia (così "database vuoto" e "server irraggiungibile" non si confondono)
      */
     async function leggiJson(api, nome) {
-      let res;
+      // Lettura dall'indice Telegram; se il file non esiste ancora, prova
+      // una volta il vecchio mini server per importare lo storico.
+      let dati;
+      try { dati = await NexiAuth.fileLeggi(nome); } catch (e) { dati = undefined; }
+      if (dati !== undefined && dati !== null) return dati;
       try {
-        res = await fetch(api + '/file/' + encodeURIComponent(nome), { headers: HD, cache: 'no-store' });
-      } catch (e) {
-        throw new Error('Il mini server non risponde.');
-      }
-      if (res.status === 404) return null;
-      if (!res.ok) throw new Error('Il server ha risposto con un errore (' + res.status + ')');
-      const txt = await res.text();
-      try {
-        return JSON.parse(txt);
-      } catch (e) {
-        // Risposta non JSON (pagina di errore, file corrotto…): meglio bloccarsi
-        // piuttosto che sovrascrivere il database con un file vuoto.
-        throw new Error('Il file "' + nome + '" sul server non è JSON valido: non viene sovrascritto per sicurezza.');
-      }
+        const res = await fetch(api + '/file/' + encodeURIComponent(nome), { headers: HD, cache: 'no-store' });
+        if (res.ok) {
+          const storico = await res.json();
+          if (storico && (nome === FILE_POSTS || nome === FILE_STATI)) {
+            try { await NexiAuth.fileScrivi(nome, storico); } catch (e) { /* import riprovato al prossimo giro */ }
+          }
+          return storico;
+        }
+      } catch (e) { /* penguin offline: si parte dal Telegram, vuoto */ }
+      if (dati === null) throw new Error('Telegram non raggiungibile: riprova tra poco.');
+      return null;
     }
 
     async function inviaFile(api, file, nome) {
-      const fd = new FormData();
-      fd.append('file', file, nome);
-      fd.append('uploader', UPLOADER);
-      let res;
-      try {
-        res = await fetch(api + '/upload', { method: 'POST', headers: HD, body: fd });
-      } catch (e) {
-        throw new Error('Il mini server non risponde.');
-      }
-      if (!res.ok) throw new Error('Il server ha rifiutato il caricamento (' + res.status + ')');
-      let data = null;
-      try { data = await res.json(); } catch (e) { /* risposta non JSON */ }
-      return (data && data.filename) ? data.filename : nome;
+      // Scrittura SOLO su Telegram (indice condiviso Nexiquar).
+      let dati;
+      try { dati = JSON.parse(await file.text()); }
+      catch (e) { throw new Error('Dati non validi, salvataggio annullato.'); }
+      const ok = await NexiAuth.fileScrivi(nome, dati);
+      if (!ok) throw new Error('Salvataggio su Telegram non riuscito: riprova.');
+      return nome;
     }
 
     function urlFile(api, nome, versione) {
@@ -1312,33 +1297,29 @@
     }
 
     /**
-     * Carica una foto/video su Cloudinary (upload unsigned con preset).
-     * Restituisce { url, kind, publicId }: il link finisce poi nel post/stato
-     * salvato sul mini server, mentre il file resta su Cloudinary.
+     * Carica una foto/video su Telegram (documento nel canale del bot).
+     * Nel post/stato finisce solo il file_id: l'URL si risolve in lettura
+     * con NexiAuth.mediaUrl (il percorso Telegram scade, il file_id no).
      */
-    async function caricaSuCloudinary(file) {
+    async function caricaSuTelegram(file) {
       if (!richiediNexiAuth()) throw new Error('Accedi con il tuo account Nexiquar per caricare foto e video.');
-      if (!file) throw new Error('Nessun file da caricare.');
-      const tipo = String(file.type || '').startsWith('video/') ? 'video' : 'image';
-      const fd = new FormData();
-      fd.append('file', file);
-      fd.append('upload_preset', CLOUD_PRESET);
-      let res;
-      try {
-        res = await fetch('https://api.cloudinary.com/v1_1/' + CLOUD_NAME + '/' + tipo + '/upload', { method: 'POST', body: fd });
-      } catch (e) {
-        throw new Error('Cloudinary non raggiungibile: controlla la tua connessione a Internet.');
-      }
-      let data = null;
-      try { data = await res.json(); } catch (e) { /* risposta non JSON */ }
-      if (!res.ok || !data || !data.secure_url) {
-        const dettaglio = (data && data.error && data.error.message) ? data.error.message : 'HTTP ' + res.status;
-        if (/whitelisted for unsigned/i.test(dettaglio)) {
-          throw new Error('Upload preset Cloudinary non abilitato per gli upload unsigned: impostalo su "Unsigned" nella console Cloudinary.');
-        }
-        throw new Error('Caricamento su Cloudinary non riuscito: ' + dettaglio);
-      }
-      return { url: data.secure_url, kind: tipo === 'video' ? 'video' : 'image', publicId: data.public_id || '' };
+      const caricato = await NexiAuth.mediaCarica(file, 'Orbli · ' + (State.user ? State.user.username : ''));
+      return { url: '', fileId: caricato.fileId, kind: caricato.kind, name: caricato.name, size: caricato.size };
+    }
+
+    /** Risolve i media Telegram presenti in un contenitore (img/video). */
+    function caricaMediaTelegram(root) {
+      if (!root || !root.querySelectorAll) return;
+      root.querySelectorAll('[data-tg-file]').forEach(elm => {
+        const fileId = elm.getAttribute('data-tg-file');
+        elm.removeAttribute('data-tg-file');
+        if (!fileId) return;
+        NexiAuth.mediaUrl(fileId).then(url => { elm.src = url; }).catch(() => {
+          const box = elm.closest('.post-media');
+          if (box) box.innerHTML = '<div class="comment-placeholder">Allegato Telegram non disponibile.</div>';
+          else elm.remove();
+        });
+      });
     }
 
     /** Scarica un'immagine come blob e restituisce un URL provvisorio. */
@@ -1380,7 +1361,7 @@
           if (img.getAttribute('src')) return; // ha già un fallback valido
           img.addEventListener('error', () => {
             const box = img.closest('.post-media');
-            if (box) box.innerHTML = '<div class="comment-placeholder">Allegato non disponibile: il mini server è offline.</div>';
+            if (box) box.innerHTML = '<div class="comment-placeholder">Allegato non disponibile.</div>';
             else img.remove();
           }, { once: true });
           img.src = url; // ultimo tentativo: sorgente diretto
@@ -1428,40 +1409,11 @@
         return { database: 'nexiquaraccount', schema: 'nexiquar-account/v1', creato_il: now, aggiornato_il: now, accounts: [] };
       },
 
-      /** Vecchi account sul mini server (solo per avatar legacy e autori storici). */
-      async caricaPenguin() {
-        try {
-          const raw = await leggiJson(ACC_API, FILE_ACCOUNTS);
-          if (!raw || typeof raw !== 'object') return [];
-          if (Array.isArray(raw)) return raw;
-          return Array.isArray(raw.accounts) ? raw.accounts : [];
-        } catch (e) { return []; }
-      },
-
-      /**
-       * Account Nexiquar veri (indice Telegram del Drive, via NexiAuth),
-       * uniti ai vecchi account penguin con lo stesso username: da questi
-       * ultimi si eredita solo la vecchia foto (icona) se manca quella Nexiquar.
-       * L'id penguin viene conservato quando esiste, così chat e contatti
-       * storici restano collegati allo stesso utente.
-       */
+      /** Account Nexiquar veri: indice Telegram, via NexiAuth. */
       async carica() {
-        const penguin = await this.caricaPenguin();
         let nexi = [];
         try { nexi = await NexiAuth.accounts(); } catch (e) { nexi = []; }
-        const perUsername = {};
-        penguin.forEach(a => { if (a && a.username) perUsername[a.username] = Object.assign({}, a); });
-        (nexi || []).forEach(a => {
-          if (!a || !a.username) return;
-          const vecchio = perUsername[a.username] || {};
-          perUsername[a.username] = Object.assign({}, vecchio, a, {
-            id: (vecchio.id != null ? vecchio.id : a.id),
-            icona: a.icona || vecchio.icona || null,
-            icona_aggiornata_il: a.icona_aggiornata_il || vecchio.icona_aggiornata_il || null,
-            foto: a.foto || vecchio.foto || null
-          });
-        });
-        const accounts = Object.values(perUsername);
+        const accounts = (nexi || []).filter(a => a && a.username);
         State.accounts = accounts;
         this.costruisciMappa();
         return { accounts: accounts };
@@ -1476,7 +1428,7 @@
             username: a.username,
             nome: a.nome || a.username,
             email: a.email || '',
-            avatar: a.foto || (a.icona ? urlFile(ACC_API, a.icona, a.icona_aggiornata_il || a.icona_ver) : '')
+            avatar: a.foto || ''
           };
         });
         // identità fissa per il bot della live (non è un account vero)
@@ -1617,7 +1569,7 @@
         username: sessione.username,
         nome: sessione.nome || sessione.username,
         email: sessione.email || '',
-        avatar: sessione.foto || (sessione.icona ? urlFile(ACC_API, sessione.icona, sessione.icona_ver) : '')
+        avatar: sessione.foto || ''
       };
     }
 
@@ -1637,6 +1589,7 @@
         text: String(p.text || ''),
         type: p.type || 'text',
         mediaUrl: String(p.mediaUrl || ''),
+        mediaFileId: String(p.mediaFileId || ''),
         mediaKind: p.mediaKind === 'video' ? 'video' : 'image',
         stars: Number(p.stars) || 0,
         starVoters: obj(p.starVoters),
@@ -1696,6 +1649,7 @@
         user: String(s.user || ''),
         text: String(s.text || ''),
         mediaUrl: String(s.mediaUrl || ''),
+        mediaFileId: String(s.mediaFileId || ''),
         mediaKind: s.mediaKind === 'video' ? 'video' : 'image',
         createdAt: Number(s.createdAt) || Date.parse(s.created_at) || Date.now()
       });
@@ -1736,7 +1690,7 @@
     }
 
     // ════════════════════════════════════════════════════════════════════════
-    // SYNC · caricamento dati dal mini server
+    // SYNC · caricamento dati da Telegram
     // ════════════════════════════════════════════════════════════════════════
     const Sync = {
       async loadAll(forzato) {
@@ -1767,7 +1721,7 @@
           }
 
           State.serverOk = true;
-          if (primaOffline) Toast.success('Mini server di nuovo raggiungibile.', 'Connessione ripristinata');
+          if (primaOffline) Toast.success('Telegram di nuovo raggiungibile.', 'Connessione ripristinata');
 
           if (cambiaPosts || cambiaStati) {
             const digitando = document.activeElement && document.activeElement.classList &&
@@ -1777,10 +1731,10 @@
           if (cambiaStati) UI.renderStories();
           return true;
         } catch (e) {
-          console.warn('Mini server non raggiungibile:', e.message);
+          console.warn('Telegram non raggiungibile:', e.message);
           const prima = State.serverOk;
           State.serverOk = false;
-          if (prima !== false) Toast.warning('Mini server non raggiungibile: i dati potrebbero non essere aggiornati.');
+          if (prima !== false) Toast.warning('Telegram non raggiungibile: i dati potrebbero non essere aggiornati.');
           if (State.posts.length === 0) UI.renderFeed();
           return false;
         } finally {
@@ -2024,7 +1978,7 @@
             </div>`;
         } else {
           miei.forEach(p => box.appendChild(this.costruisciCard(p)));
-          caricaImmaginiRemote(box);
+          caricaImmaginiRemote(box); caricaMediaTelegram(box);
         }
         this.switchPage('profile');
       },
@@ -2163,7 +2117,7 @@
 
       /** Firma del contenuto visivo di un post: se non cambia, la card non viene rifatta. */
       firmaCard(p) {
-        return firma([p.author, p.text, p.type, p.mediaUrl, p.mediaKind, p.timestamp,
+        return firma([p.author, p.text, p.type, p.mediaUrl, p.mediaFileId, p.mediaKind, p.timestamp,
                       p.likes, p.likedBy, p.dislikes, p.dislikedBy, p.stars, p.starVoters, p.comments]);
       },
 
@@ -2180,10 +2134,16 @@
         }
 
         let mediaHtml = '';
-        if (p.type === 'media' && p.mediaUrl) {
-          mediaHtml = p.mediaKind === 'video'
-            ? `<div class="post-media"><video controls preload="metadata" src="${esc(p.mediaUrl)}"></video></div>`
-            : `<div class="post-media"><img ${immagineInCache(p.mediaUrl) ? `src="${esc(immagineInCache(p.mediaUrl))}"` : `data-remote="${esc(p.mediaUrl)}"`} alt="Allegato del post" /></div>`;
+        if (p.type === 'media' && (p.mediaFileId || p.mediaUrl)) {
+          if (p.mediaFileId) {
+            mediaHtml = p.mediaKind === 'video'
+              ? `<div class="post-media"><video controls preload="metadata" data-tg-file="${esc(p.mediaFileId)}"></video></div>`
+              : `<div class="post-media"><img data-tg-file="${esc(p.mediaFileId)}" alt="Allegato del post" /></div>`;
+          } else {
+            mediaHtml = p.mediaKind === 'video'
+              ? `<div class="post-media"><video controls preload="metadata" src="${esc(p.mediaUrl)}"></video></div>`
+              : `<div class="post-media"><img ${immagineInCache(p.mediaUrl) ? `src="${esc(immagineInCache(p.mediaUrl))}"` : `data-remote="${esc(p.mediaUrl)}"`} alt="Allegato del post" /></div>`;
+          }
         } else if (p.type === 'youtube' && p.mediaUrl) {
           const ytId = this.extractYouTubeId(p.mediaUrl);
           if (ytId) {
@@ -2302,7 +2262,7 @@
         // card di post non più presenti
         Object.keys(precedenti).forEach(id => precedenti[id].remove());
 
-        caricaImmaginiRemote(root);
+        caricaImmaginiRemote(root); caricaMediaTelegram(root);
       },
 
       /** Aggiorna solo i contatori del like/dislike della card, senza ridisegnarla. */
@@ -2391,7 +2351,7 @@
               this.apriProfilo(u.username);
             });
             dropdown.appendChild(item);
-            caricaImmaginiRemote(item);
+            caricaImmaginiRemote(item); caricaMediaTelegram(item);
           }
         });
         if (found) dropdown.classList.add('open');
@@ -2427,12 +2387,12 @@
         btn.classList.add('loading'); btn.disabled = true;
 
         try {
-          let mediaUrl = '', mediaKind = 'image';
+          let mediaUrl = '', mediaKind = 'image', mediaFileId = '';
 
           if (UI.activeTab === 'media' && UI.currentFile) {
-            // foto e video vanno su Cloudinary: sul mini server finisce solo il link
-            const caricato = await caricaSuCloudinary(UI.currentFile);
-            mediaUrl = caricato.url;
+            // foto e video vanno su Telegram: nel post finisce solo il file_id
+            const caricato = await caricaSuTelegram(UI.currentFile);
+            mediaFileId = caricato.fileId;
             mediaKind = caricato.kind;
           } else if (UI.activeTab === 'youtube') {
             mediaUrl = el('yt-url-input').value.trim();
@@ -2444,6 +2404,7 @@
             text: text,
             type: UI.activeTab,
             mediaUrl: mediaUrl,
+            mediaFileId: mediaFileId,
             mediaKind: mediaKind,
             stars: 5, starVoters: {},
             likes: 0, likedBy: [],
@@ -2586,11 +2547,11 @@
         btn.classList.add('loading'); btn.disabled = true;
 
         try {
-          let mediaUrl = '', mediaKind = 'image';
+          let mediaUrl = '', mediaKind = 'image', mediaFileId = '';
           if (this.file) {
-            // foto/video dello stato: caricati su Cloudinary
-            const caricato = await caricaSuCloudinary(this.file);
-            mediaUrl = caricato.url;
+            // foto/video dello stato: caricati su Telegram
+            const caricato = await caricaSuTelegram(this.file);
+            mediaFileId = caricato.fileId;
             mediaKind = caricato.kind;
           }
 
@@ -2599,6 +2560,7 @@
             user: State.user.username,
             text: testo,
             mediaUrl: mediaUrl,
+            mediaFileId: mediaFileId,
             mediaKind: mediaKind,
             createdAt: Date.now()
           };
@@ -2656,18 +2618,22 @@
           `${u.nome} · ${quando.toLocaleDateString('it-IT')} ${quando.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })} · ${this.idx + 1}/${this.lista.length}`;
 
         let corpo = '';
-        if (s.mediaKind === 'video' && s.mediaUrl) {
+        if (s.mediaFileId && s.mediaKind === 'video') {
+          corpo = `<video controls autoplay preload="metadata" data-tg-file="${esc(s.mediaFileId)}"></video>`;
+        } else if (s.mediaFileId) {
+          corpo = `<img data-tg-file="${esc(s.mediaFileId)}" alt="Stato di ${esc(u.nome)}" />`;
+        } else if (s.mediaKind === 'video' && s.mediaUrl) {
           corpo = `<video controls autoplay preload="metadata" src="${esc(s.mediaUrl)}"></video>`;
         } else if (s.mediaUrl) {
           corpo = `<img data-remote="${esc(s.mediaUrl)}" alt="Stato di ${esc(u.nome)}" />`;
         } else {
           corpo = `<div class="status-text-card">${esc(s.text)}</div>`;
         }
-        if (s.mediaUrl && s.text) corpo += `<div class="status-media-caption">${esc(s.text)}</div>`;
+        if ((s.mediaUrl || s.mediaFileId) && s.text) corpo += `<div class="status-media-caption">${esc(s.text)}</div>`;
 
         const box = el('status-viewer-body');
         box.innerHTML = corpo;
-        caricaImmaginiRemote(box);
+        caricaImmaginiRemote(box); caricaMediaTelegram(box);
       }
     };
 

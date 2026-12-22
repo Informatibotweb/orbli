@@ -551,6 +551,39 @@
                 });
                 if (nuovi.length) dati = dati.concat(nuovi);
             }
+            /* Merge Orbli (post/stati): unione per id, cosi' due utenti che
+               pubblicano insieme non si cancellano. Gli id in _cancellati
+               sono tombstone: non devono risorgere dal merge. Per lo stesso
+               post unisco anche i commenti arrivati nel frattempo. */
+            if (esistenti && dati && typeof esistenti === 'object' && typeof dati === 'object' &&
+                !Array.isArray(esistenti) && !Array.isArray(dati)) {
+                ['posts', 'stati'].forEach(function (chiave) {
+                    if (!Array.isArray(esistenti[chiave]) || !Array.isArray(dati[chiave])) return;
+                    var cancellati = {};
+                    (dati._cancellati || []).concat(esistenti._cancellati || []).forEach(function (id) { cancellati[id] = true; });
+                    var perId = {};
+                    esistenti[chiave].forEach(function (x) { if (x && x.id != null) perId[x.id] = x; });
+                    dati[chiave].forEach(function (x) {
+                        if (!x || x.id == null) return;
+                        var vecchio = perId[x.id];
+                        if (vecchio && Array.isArray(vecchio.comments) && Array.isArray(x.comments)) {
+                            var visti = {};
+                            x.comments.forEach(function (c) { visti[(c.user||'')+'|'+(c.text||'')+'|'+(c.time||'')] = true; });
+                            vecchio.comments.forEach(function (c) {
+                                var k = (c.user||'')+'|'+(c.text||'')+'|'+(c.time||'');
+                                if (!visti[k]) x.comments.push(c);
+                            });
+                        }
+                        perId[x.id] = x;
+                    });
+                    dati[chiave] = Object.keys(perId).map(function (id) { return perId[id]; })
+                        .filter(function (x) { return !cancellati[x.id]; })
+                        .sort(function (a, b) {
+                            return (Number(b.timestamp || b.createdAt) || 0) - (Number(a.timestamp || a.createdAt) || 0);
+                        });
+                    dati._cancellati = Object.keys(cancellati);
+                });
+            }
             idx.raw.linkloop_files[nome] = dati;
             await scriviIndice(idx.raw, idx.ref);
             indiceCache = idx; indiceCacheAt = Date.now();
@@ -558,6 +591,38 @@
         });
         codaScritture = lavoro.catch(function () { return false; });
         return lavoro.then(function () { return true; }, function () { return false; });
+    }
+
+
+    /* ---- media Orbli su Telegram ----
+       Foto/video vengono inviati come documenti nel canale del bot
+       (originale preservato) e nel post/stato finisce solo il file_id.
+       Limite 20 MB: oltre, getFile del bot non puo' riscaricarli. */
+    var MEDIA_MAX = 20 * 1024 * 1024;
+    var mediaUrlCache = {};
+    async function mediaCarica(file, caption) {
+        if (!session()) throw new Error('Accedi con il tuo account Nexiquar per caricare foto e video.');
+        if (!file) throw new Error('Nessun file da caricare.');
+        if (file.size > MEDIA_MAX) throw new Error('File troppo grande: massimo 20 MB per foto e video su Telegram.');
+        var nome = String(file.name || 'media').replace(/[^\w.\-]+/g, '-');
+        var msg = await tgUpload(file, nome, caption || 'Orbli media');
+        var doc = msg && msg.document;
+        if (!doc || !doc.file_id) throw new Error('Telegram non ha restituito il file caricato.');
+        return {
+            fileId: doc.file_id, messageId: msg.message_id,
+            name: doc.file_name || nome, size: doc.file_size || file.size,
+            mime: doc.mime_type || file.type || '',
+            kind: String(file.type || '').indexOf('video/') === 0 ? 'video' : 'image'
+        };
+    }
+    async function mediaUrl(fileId) {
+        if (!fileId) return '';
+        if (mediaUrlCache[fileId]) return mediaUrlCache[fileId];
+        var info = await tg('getFile', { file_id: fileId }, { timeout: 30000 });
+        if (!info || !info.file_path) throw new Error('Media Telegram non disponibile');
+        var url = percorsoTelegram(info.file_path, FILE_PROXY);
+        mediaUrlCache[fileId] = url;
+        return url;
     }
 
     /* ---- profilo: email + foto, salvati nell'account (indice Telegram) ---- */
@@ -859,6 +924,8 @@
         updateProfile: updateProfile,
         fileLeggi: fileLeggi,
         fileScrivi: fileScrivi,
+        mediaCarica: mediaCarica,
+        mediaUrl: mediaUrl,
         mountBadge: mountBadge,
         SESSION_KEY: SESSION_KEY
     };
