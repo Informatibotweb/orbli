@@ -1003,6 +1003,87 @@ header:not(#app-header .header-inner),nav{background-image:none;border-color:tra
   }
 }
 </style>
+<style id="nx-liquid-glass-v2">
+/* Liquid Glass v2 — contenitori, input, overlay.
+   Riproduce i tre strati di liquid-glass-funzionante.html:
+   velo trasparente + lucidatura superiore + bordo speculare (inset highlight) */
+:root{
+  --lg-bg-color: rgba(255,255,255,0.25);
+  --lg-highlight: rgba(255,255,255,0.75);
+}
+[data-theme="dark"]{ --lg-bg-color: rgba(255,255,255,0.10); --lg-highlight: rgba(255,255,255,0.45); }
+
+/* ── Card e pannelli .glass: velo + bordo speculare ── */
+/* :where() = specificity 0: non sovrascrive position:absolute di .search-dropdown
+   né position:relative già impostato da nx-liquid-bar sull'header */
+:where(.glass){position:relative}
+.glass{
+  background-image:linear-gradient(155deg,rgba(255,255,255,.20),rgba(255,255,255,.04) 45%,rgba(160,200,255,.10));
+}
+.glass::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+  box-shadow:
+    inset 1px 1px 0 var(--lg-highlight),
+    inset 0 0 6px rgba(255,255,255,.30),
+    inset 0 -18px 32px rgba(255,255,255,.05);
+}
+.glass>*{position:relative;z-index:1}
+
+/* ── Input: vetro con lucidatura interna, leggibile in entrambi i temi ── */
+.input{
+  background:var(--surface-hover);
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.65), inset 0 -8px 16px rgba(255,255,255,.06), 0 4px 14px rgba(0,0,0,.08);
+  backdrop-filter:blur(10px) saturate(140%);
+  -webkit-backdrop-filter:blur(10px) saturate(140%);
+}
+.input:focus{box-shadow:var(--shadow-glow), inset 1px 1px 0 rgba(255,255,255,.75), inset 0 -8px 16px rgba(255,255,255,.08)}
+
+/* ── Modal: pannello di vetro con bordo lucidato ── */
+.modal-card{
+  background-image:linear-gradient(155deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 45%,rgba(160,200,255,.08));
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.55), inset 0 0 6px rgba(255,255,255,.28), var(--shadow-lg);
+}
+
+/* ── Drop-zone: superficie di vetro sottile ── */
+.drop-zone{
+  background-image:linear-gradient(155deg,rgba(255,255,255,.14),rgba(255,255,255,.04));
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.40);
+  backdrop-filter:blur(8px) saturate(130%);
+  -webkit-backdrop-filter:blur(8px) saturate(130%);
+}
+
+/* ── Commenti: tessere di vetro ── */
+.comment-item{
+  background-image:linear-gradient(155deg,rgba(255,255,255,.18),rgba(255,255,255,.05));
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.45);
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+}
+
+/* ── Tab attivo: pillola di vetro (come .glass-item--active del riferimento) ── */
+.tab-btn.active{
+  background-image:linear-gradient(180deg,var(--surface-hover),var(--bg-elevated));
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.85), inset 0 -6px 12px rgba(255,255,255,.10), 0 4px 10px rgba(0,0,0,.12);
+}
+
+/* ── Voce nav attiva: pillola di vetro calda con bordo lucidato ── */
+#app-header .nav-btn.active{
+  background:linear-gradient(rgba(255,107,53,.30),rgba(255,179,71,.24));
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.65), inset 0 0 6px rgba(255,255,255,.40), 0 4px 12px rgba(0,0,0,.18);
+  color:var(--accent);
+}
+
+/* ── Anello storie: alone lucido ── */
+.story-ring{
+  box-shadow:0 0 0 1px rgba(255,255,255,.55), 0 4px 14px rgba(255,107,53,.35);
+}
+
+/* ── Barra di ricerca: vetro con bordo lucidato ── */
+#search-bar{
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.60), inset 0 -8px 16px rgba(255,255,255,.05), 0 4px 14px rgba(0,0,0,.08);
+}
+#search-bar:focus{box-shadow:var(--shadow-glow), inset 1px 1px 0 rgba(255,255,255,.75)}
+</style>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="display: none;" aria-hidden="true">
