@@ -909,7 +909,37 @@ html{background:#0c0c11!important}body{background:transparent!important}.nx-cosm
 @keyframes nxTwinkle{from{opacity:.45}to{opacity:1}}
 /* Fix: niente position:relative sui figli del body: pannelli/pulsanti fixed restano fuori dal flusso, niente vuoto dopo il footer */
 @media (prefers-reduced-motion:reduce){.nx-cosmo i{animation:none!important}}
-</style></head>
+</style><style id="nx-liquid-gallery">
+/* Liquid Glass gallery: iridescent bubble, jelly depth, frosted/clear/blur, pill home button */
+.nx-cosmo::before,.nx-cosmo::after{content:"";position:absolute;border-radius:50%;pointer-events:none;will-change:transform,opacity;
+ background:
+  radial-gradient(circle at 30% 24%,rgba(255,255,255,.95) 0 4%,rgba(255,255,255,.35) 9%,transparent 24%),
+  radial-gradient(circle at 72% 82%,rgba(255,120,220,.28),transparent 46%),
+  radial-gradient(circle at 18% 78%,rgba(80,220,255,.30),transparent 48%),
+  conic-gradient(from 210deg,rgba(255,90,180,.0),rgba(255,90,180,.45),rgba(255,210,90,.5),rgba(120,255,170,.45),rgba(80,180,255,.55),rgba(190,120,255,.5),rgba(255,90,180,0));
+ -webkit-mask:radial-gradient(closest-side,transparent 62%,#000 78%,#000 92%,transparent 100%);
+ mask:radial-gradient(closest-side,transparent 62%,#000 78%,#000 92%,transparent 100%);
+ filter:saturate(1.5) blur(.4px);opacity:.85}
+.nx-cosmo::before{width:min(46vmin,420px);height:min(46vmin,420px);top:6vh;left:4vw;animation:nxBubbleFloat 16s ease-in-out infinite alternate}
+.nx-cosmo::after{width:min(30vmin,280px);height:min(30vmin,280px);bottom:8vh;right:5vw;animation:nxBubbleFloat 20s ease-in-out -7s infinite alternate-reverse;opacity:.7}
+@keyframes nxBubbleFloat{from{transform:translate3d(0,0,0) scale(1) rotate(0deg)}50%{transform:translate3d(3vw,-4vh,0) scale(1.06,1.03) rotate(14deg)}to{transform:translate3d(-2vw,3vh,0) scale(1.02,1.08) rotate(-10deg)}}
+header,nav,.card,[class*="-card"],[class*="card-"],.panel{
+ -webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);
+ background-image:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.04) 45%,rgba(160,200,255,.08));
+ border:1px solid rgba(255,255,255,.22);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -12px 24px rgba(255,255,255,.05),0 18px 40px rgba(0,0,0,.28)}
+.btn,button,a.btn,[role="button"]{
+ -webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);
+ background-image:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.08) 48%,rgba(255,255,255,.02));
+ border:1px solid rgba(255,255,255,.35);border-radius:999px;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -8px 16px rgba(0,0,0,.12),0 10px 24px rgba(0,0,0,.25);
+ transition:transform .45s cubic-bezier(.34,1.8,.4,1),box-shadow .3s ease,filter .3s ease}
+.btn:hover,button:hover,a.btn:hover,[role="button"]:hover{transform:translateY(-1px) scale(1.045,1.07);filter:brightness(1.08) saturate(1.15)}
+.btn:active,button:active,a.btn:active,[role="button"]:active{transform:scale(.94,1.02);transition-duration:.12s}
+h1,h2{text-shadow:0 1px 0 rgba(255,255,255,.35),0 10px 34px rgba(120,180,255,.35),0 2px 14px rgba(0,0,0,.45)}
+@media (prefers-reduced-motion:reduce){.nx-cosmo::before,.nx-cosmo::after{animation:none}.btn,button,a.btn,[role="button"]{transition:none}.btn:hover,button:hover,a.btn:hover,[role="button"]:hover,.btn:active,button:active,a.btn:active,[role="button"]:active{transform:none}}
+</style>
+</head>
 <body><div class="nx-cosmo" aria-hidden="true"><i class="egg"></i><i class="eclipse"></i><i class="aurora"></i><i class="prism"></i><i class="dust"></i></div>
 
   <div id="welcome-overlay">
