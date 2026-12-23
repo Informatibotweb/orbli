@@ -967,7 +967,7 @@ header:not(#app-header .header-inner),nav{background-image:none;border-color:tra
 :is(button:not(.piano,.app-card,.card,.glass-card,.dl-card,.stat-card,.cloud-card,.service-card,.launcher-card,.link-card,.product-card,.contact-card,.linux-card,.sheet-card,.brand-card,.prod-card,.auth-card,.welcome-card,.status-text-card,.drive-card,.bc-main,.chat-item,.menu-row,.user-row,.grp-row,.set-row,.swatch,.sf-opt,.bubble-more,.reply-ico,.meta,.emoji-pop *), input[type="button"], input[type="submit"], input[type="reset"], a.btn, a.button, a.cta, a.ghost, a.pill, .btn:not(.piano,.card,.app-card,.glass-card,.dl-card,.stat-card,.cloud-card,.service-card,.launcher-card), .button:not(.piano,.card,.app-card,.glass-card,.dl-card,.stat-card,.cloud-card,.service-card,.launcher-card), .cta:not(.piano,.card,.app-card,.glass-card,.dl-card,.stat-card,.cloud-card,.service-card,.launcher-card), .icon-btn, .action-btn, .post-action-btn, .get-btn, .download-btn, .install-btn, .open-btn, .send-btn, .attach-btn, .side-btn, .tb-btn, .tab-btn, .chip, .ai-chip, .rf-chip, .btn-primary, .btn-ghost, .btn-cloud, .btn-light, .btn-linux, .btn-amazon, .btn-tg, .btn-ods, .btn-danger, .btn-secondary, .btn-sec, .btn-sm, .btn-lg, .btn-icon, .btn-add, .btn-mini, .btn-send-comment, .header-cta, .pill-cloud, .pill-store, .menu-btn, .refresh-btn, .to-top, .ai-fab, .ai-send, .ai-head-btn, .fab, .sheet-x, .get, .social-btn, .vote-btn, .nav-btn, .status-nav-btn, .status-nav-next, .status-nav-prev, .emoji-btn, .back-btn, .avatar-btn, .comment-trigger, .upvote, .downvote, .ntab) {
   border-radius: 3rem !important;
   border: none !important;
-  background-image: linear-gradient(rgba(255,255,255,0.25), rgba(255,255,255,0.25)) !important;
+  background: rgba(255,255,255,0.25) !important; /* .glass-overlay del riferimento: --lg-bg-color, colore solido opaco */
   -webkit-backdrop-filter: blur(4px) saturate(120%) brightness(1.15);
   backdrop-filter: blur(4px) saturate(120%) brightness(1.15);
   box-shadow: 0 6px 6px rgba(0,0,0,0.2), 0 0 20px rgba(0,0,0,0.1), inset 1px 1px 0 rgba(255,255,255,0.75), inset 0 0 5px rgba(255,255,255,0.75) !important;
@@ -991,8 +991,8 @@ header:not(#app-header .header-inner),nav{background-image:none;border-color:tra
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
-/* primario a gradiente: colore di fallback originale (--accent) */
-.btn-primary { background-color: #ff6b35 !important; }
+/* Nessun override arancione: tutte le pillole sono identiche a quelle
+   di liquid-glass-funzionante.html (vetro opaco uniforme) */
 @media (prefers-reduced-motion: reduce) {
 :is(button:not(.piano,.app-card,.card,.glass-card,.dl-card,.stat-card,.cloud-card,.service-card,.launcher-card,.link-card,.product-card,.contact-card,.linux-card,.sheet-card,.brand-card,.prod-card,.auth-card,.welcome-card,.status-text-card,.drive-card,.bc-main,.chat-item,.menu-row,.user-row,.grp-row,.set-row,.swatch,.sf-opt,.bubble-more,.reply-ico,.meta,.emoji-pop *), input[type="button"], input[type="submit"], input[type="reset"], a.btn, a.button, a.cta, a.ghost, a.pill, .btn:not(.piano,.card,.app-card,.glass-card,.dl-card,.stat-card,.cloud-card,.service-card,.launcher-card), .button:not(.piano,.card,.app-card,.glass-card,.dl-card,.stat-card,.cloud-card,.service-card,.launcher-card), .cta:not(.piano,.card,.app-card,.glass-card,.dl-card,.stat-card,.cloud-card,.service-card,.launcher-card), .icon-btn, .action-btn, .post-action-btn, .get-btn, .download-btn, .install-btn, .open-btn, .send-btn, .attach-btn, .side-btn, .tb-btn, .tab-btn, .chip, .ai-chip, .rf-chip, .btn-primary, .btn-ghost, .btn-cloud, .btn-light, .btn-linux, .btn-amazon, .btn-tg, .btn-ods, .btn-danger, .btn-secondary, .btn-sec, .btn-sm, .btn-lg, .btn-icon, .btn-add, .btn-mini, .btn-send-comment, .header-cta, .pill-cloud, .pill-store, .menu-btn, .refresh-btn, .to-top, .ai-fab, .ai-send, .ai-head-btn, .fab, .sheet-x, .get, .social-btn, .vote-btn, .nav-btn, .status-nav-btn, .status-nav-next, .status-nav-prev, .emoji-btn, .back-btn, .avatar-btn, .comment-trigger, .upvote, .downvote, .ntab) {
     transition: none !important;
@@ -1060,17 +1060,20 @@ header:not(#app-header .header-inner),nav{background-image:none;border-color:tra
   -webkit-backdrop-filter:blur(6px);
 }
 
-/* ── Tab attivo: pillola di vetro (come .glass-item--active del riferimento) ── */
+/* ── Tab attivo: copia di .glass-item--active (liquid-glass-funzionante.html) ── */
 .tab-btn.active{
-  background-image:linear-gradient(180deg,var(--surface-hover),var(--bg-elevated));
-  box-shadow:inset 1px 1px 0 rgba(255,255,255,.85), inset 0 -6px 12px rgba(255,255,255,.10), 0 4px 10px rgba(0,0,0,.12);
+  background: rgba(0,0,0,0.25) !important;
+  color: var(--accent) !important;
+  border-radius: 3rem !important;
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.75), inset 0 0 5px rgba(255,255,255,.75);
 }
 
-/* ── Voce nav attiva: pillola di vetro calda con bordo lucidato ── */
+/* ── Voce nav attiva: stessa pillola opaca del riferimento ── */
 #app-header .nav-btn.active{
-  background:linear-gradient(rgba(255,107,53,.30),rgba(255,179,71,.24));
-  box-shadow:inset 1px 1px 0 rgba(255,255,255,.65), inset 0 0 6px rgba(255,255,255,.40), 0 4px 12px rgba(0,0,0,.18);
-  color:var(--accent);
+  background: rgba(0,0,0,0.25) !important;
+  border-radius: 3rem !important;
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.75), inset 0 0 5px rgba(255,255,255,.75), 0 6px 6px rgba(0,0,0,.2), 0 0 20px rgba(0,0,0,.1);
+  color:var(--accent) !important;
 }
 
 /* ── Anello storie: alone lucido ── */
