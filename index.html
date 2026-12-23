@@ -939,8 +939,30 @@ header,nav,.card,[class*="-card"],[class*="card-"],.panel{
 h1,h2{text-shadow:0 1px 0 rgba(255,255,255,.35),0 10px 34px rgba(120,180,255,.35),0 2px 14px rgba(0,0,0,.45)}
 @media (prefers-reduced-motion:reduce){.nx-cosmo::before,.nx-cosmo::after{animation:none}.btn,button,a.btn,[role="button"]{transition:none}.btn:hover,button:hover,a.btn:hover,[role="button"]:hover,.btn:active,button:active,a.btn:active,[role="button"]:active{transform:none}}
 </style>
+<style id="nx-liquid-bar">
+/* Barra Liquid Glass a pillola galleggiante (tecnica CodePen wprod/raVpwJL, adattata):
+   contenitore trasparente rounded-full, strato filtro (blur + lente SVG), velo, specular inset */
+header:not(#app-header .header-inner),nav{background-image:none;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+#app-header .header-inner{position:relative;border-radius:999px;overflow:visible;background:rgba(255,255,255,.28);background-image:none;
+ border:1px solid rgba(255,255,255,.45);
+ box-shadow:0 6px 6px rgba(0,0,0,.2),0 0 20px rgba(0,0,0,.1),inset 0 1px 0 rgba(255,255,255,.5);
+ -webkit-backdrop-filter:none;backdrop-filter:none}
+#app-header .header-inner::before,#app-header .header-inner::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+#app-header .header-inner::before{z-index:0;-webkit-backdrop-filter:blur(4px) saturate(120%) brightness(1.15);backdrop-filter:blur(4px) saturate(120%) brightness(1.15);backdrop-filter:url(#nxLens) blur(2px) saturate(120%) brightness(1.15)}
+#app-header .header-inner::after{z-index:0;box-shadow:inset 1px 1px 0 rgba(255,255,255,.75),inset 0 0 5px rgba(255,255,255,.75)}
+#app-header .header-inner>*{z-index:1}
+.card,[class*="-card"],[class*="card-"],.panel,.glass,[role="dialog"]{border-radius:26px}
+@media (prefers-reduced-motion:reduce){#app-header .header-inner{transition:none}}
+
+#app-header{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+#app-header .header-inner{padding-inline:18px}
+#app-header .nav-actions{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+#app-header .nav-btn.active{background:rgba(0,0,0,.14);border-radius:999px}
+.search-dropdown{border-radius:24px}
+@media(max-width:640px){#app-header{top:8px;margin-top:8px;padding-inline:8px}#app-header .header-inner{padding-inline:12px}}
+</style>
 </head>
-<body><div class="nx-cosmo" aria-hidden="true"><i class="egg"></i><i class="eclipse"></i><i class="aurora"></i><i class="prism"></i><i class="dust"></i></div>
+<body><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><filter id="nxLens" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.008 0.02" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg><div class="nx-cosmo" aria-hidden="true"><i class="egg"></i><i class="eclipse"></i><i class="aurora"></i><i class="prism"></i><i class="dust"></i></div>
 
   <div id="welcome-overlay">
     <div class="welcome-backdrop"></div>

@@ -1655,6 +1655,18 @@ header,nav,.card,[class*="-card"],[class*="card-"],.panel{
 h1,h2{text-shadow:0 1px 0 rgba(255,255,255,.35),0 10px 34px rgba(120,180,255,.35),0 2px 14px rgba(0,0,0,.45)}
 @media (prefers-reduced-motion:reduce){.nx-cosmo::before,.nx-cosmo::after{animation:none}.btn,button,a.btn,[role="button"]{transition:none}.btn:hover,button:hover,a.btn:hover,[role="button"]:hover,.btn:active,button:active,a.btn:active,[role="button"]:active{transform:none}}
 </style>
+<style id="nx-liquid-bar">
+/* Niente pillola galleggiante nell'app chat: via il vetro squadrato generico, conv-header con angoli morbidi */
+header,nav{background-image:none;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.conv-header{border-radius:0 0 22px 22px;margin:0 8px;border:1px solid rgba(255,255,255,.14);border-top:0;
+ background-image:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.03));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 28px rgba(0,0,0,.22);
+ -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%)}
+.modal{border-radius:26px;overflow:hidden}
+.modal header{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.card,[class*="-card"],.panel,[role="dialog"]{border-radius:24px}
+@media(max-width:760px){.conv-header{margin:0 4px;border-radius:0 0 18px 18px}}
+</style>
 </head>
 <body><div class="nx-cosmo" aria-hidden="true"><i class="egg"></i><i class="eclipse"></i><i class="aurora"></i><i class="prism"></i><i class="dust"></i></div>
 
